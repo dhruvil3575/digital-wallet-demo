@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sovereign Vault | Digital Identity</title>
+    <style>
+        /* --- DESIGN SYSTEM & CSS VARIABLES --- */
+        :root {
+            --bg-color: #eef2f9;
+            --text-main: #2c3e50;
+            --text-muted: #7f8c8d;
+            --accent-blue: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #f59e0b;
+            
+            /* Glassmorphism Variables */
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.8);
+            --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.08);
+            --blur: blur(16px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- BACKGROUND AMBIENT & CIRCUIT GRAPHICS --- */
+        .bg-pattern {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cpath d='M40 40 L80 40 M40 40 L40 80 M40 40 L0 40 M40 40 L40 0' stroke='%233b82f6' stroke-opacity='0.06' stroke-width='1'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%233b82f6' fill-opacity='0.1'/%3E%3Ccircle cx='80' cy='40' r='1.5' fill='%233b82f6' fill-opacity='0.1'/%3E%3Ccircle cx='40' cy='80' r='1.5' fill='%233b82f6' fill-opacity='0.1'/%3E%3C/g%3E%3C/svg%3E");
+            z-index: -2;
+        }
+
+        .bg-shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+            z-index: -1;
+            opacity: 0.5;
+        }
+        .shape-1 { width: 500px; height: 500px; background: #a1c4fd; top: -150px; left: -100px; }
+        .shape-2 { width: 600px; height: 600px; background: #c2e9fb; bottom: -200px; right: -150px; }
+        .shape-3 { width: 400px; height: 400px; background: #e0c3fc; top: 40%; left: 30%; opacity: 0.3; }
+
+        /* --- REUSABLE GLASS CLASSES --- */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: var(--blur);
+            -webkit-backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: 24px;
+        }
+
+        .btn {
+            background: var(--accent-blue);
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn:disabled {
+            background: #e2e8f0;
+            color: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-main);
+            border: 1px solid #cbd5e1;
+            box-shadow: none;
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: rgba(255,255,255,0.8);
+            transform: translateY(-2px);
+        }
+
+        /* --- LOGIN SCREEN --- */
+        #login-screen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            transition: opacity 0.5s ease;
+        }
+
+        .login-card { padding: 50px 40px; width: 420px; text-align: center; }
+        .login-card h2 { margin-bottom: 25px; color: var(--accent-blue); font-weight: 700; font-size: 28px; }
+
+        .input-group { margin-bottom: 20px; text-align: left; }
+        .input-group label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--text-muted); }
+        .input-group input, .input-group select {
+            width: 100%; padding: 14px; background: rgba(255, 255, 255, 0.7);
+            border: 1px solid #e2e8f0; border-radius: 12px; outline: none;
+            font-size: 15px; transition: all 0.3s ease;
+        }
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--accent-blue); background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        #otp-group { display: none; }
+        .error-msg { color: var(--danger); font-size: 13px; margin-top: 15px; display: none; font-weight: 500; }
+
+        /* --- SOLID IN-UI MODALS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.85); 
+            z-index: 1000; display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+
+        .modal-content {
+            background: #ffffff; width: 400px; padding: 35px 30px; text-align: center;
+            border-radius: 20px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transform: translateY(20px); transition: transform 0.3s ease;
+        }
+
+        .modal-content h3 { color: var(--text-main); margin-bottom: 15px; font-size: 22px; }
+        .modal-content p { color: var(--text-muted); margin-bottom: 25px; font-size: 15px; line-height: 1.5; }
+        .modal-actions { display: flex; gap: 15px; justify-content: center; }
+
+        .modal-overlay.show { opacity: 1; }
+        .modal-overlay.show .modal-content { transform: translateY(0); }
+
+        /* --- MAIN APP LAYOUT --- */
+        #app-screen { display: none; height: 100vh; padding: 20px; gap: 20px; }
+
+        /* Sidebar */
+        .sidebar { width: 280px; display: flex; flex-direction: column; padding: 30px 20px; }
+        .logo { font-size: 22px; font-weight: 800; color: var(--accent-blue); padding: 0 15px 30px 15px; display: flex; align-items: center; gap: 12px; }
+        .menu-item { padding: 14px 20px; color: var(--text-muted); cursor: pointer; transition: 0.3s ease; font-weight: 600; border-radius: 12px; margin-bottom: 5px; font-size: 15px; }
+        .menu-item:hover { color: var(--accent-blue); background: rgba(255, 255, 255, 0.5); }
+        .menu-item.active { color: var(--accent-blue); background: #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .menu-section { margin-top: 25px; font-size: 11px; text-transform: uppercase; color: #94a3b8; padding: 0 20px; margin-bottom: 15px; font-weight: 700; letter-spacing: 1.2px; }
+
+        /* Main Content */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; }
+        .top-nav { height: 70px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; }
+        .profile { display: flex; align-items: center; gap: 15px; font-weight: 600; }
+        .profile-pic { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-blue), #818cf8); color: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .content-area { flex: 1; padding: 30px; overflow-y: auto; border-radius: 24px; }
+        
+        .page { display: none; animation: fadeIn 0.4s ease forwards; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .page-title { font-size: 28px; font-weight: 700; margin-bottom: 25px; color: var(--text-main); }
+
+        /* Overview Grid */
+        .grid-layout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; }
+        .card { background: rgba(255,255,255,0.7); padding: 25px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 4px 15px rgba(0,0,0,0.02); transition: transform 0.3s ease; }
+        .card:hover { transform: translateY(-3px); }
+        .card.blue { background: linear-gradient(135deg, var(--accent-blue), #6366f1); color: white; border: none; }
+
+        /* Vault Layout */
+        .vault-container { display: flex; gap: 25px; height: 65vh; }
+        .vault-list { flex: 1; background: rgba(255,255,255,0.7); border-radius: 20px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.8); padding: 10px; }
+        .vault-item { padding: 16px 20px; border-radius: 12px; cursor: pointer; transition: 0.2s; font-weight: 500; margin-bottom: 5px; display: flex; flex-direction: column; gap: 4px; }
+        .vault-item span { font-size: 12px; color: var(--text-muted); font-weight: normal;}
+        .vault-item:hover { background: rgba(255,255,255,0.9); }
+        .vault-item.selected { background: #ffffff; color: var(--accent-blue); box-shadow: 0 4px 10px rgba(0,0,0,0.03); border-left: 4px solid var(--accent-blue); }
+        .vault-details { flex: 1.5; background: rgba(255,255,255,0.7); border-radius: 20px; padding: 35px; border: 1px solid rgba(255,255,255,0.8); display: flex; flex-direction: column; gap: 20px; }
+        .doc-header { display: flex; gap: 20px; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 20px; }
+        .doc-icon { width: 80px; height: 80px; background: #f1f5f9; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+        .doc-actions { margin-top: auto; display: flex; gap: 15px; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; background: rgba(255,255,255,0.7); border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.8); }
+        th, td { padding: 18px 25px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: rgba(255,255,255,0.9); color: #64748b; font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+        tr:last-child td { border-bottom: none; }
+        
+        /* Access Level Badges */
+        .status-active { color: var(--success); background: #d1fae5; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;}
+        .status-intermediate { color: #0284c7; background: #e0f2fe; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;}
+        .status-full { color: #ea580c; background: #ffedd5; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;}
+        .status-revoked { color: var(--danger); background: #fee2e2; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;}
+        .status-pending { color: var(--warning); background: #fef3c7; padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;}
+
+        /* Chatbot Icon */
+        .chatbot { position: absolute; bottom: 40px; right: 40px; width: 60px; height: 60px; background: var(--accent-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4); cursor: pointer; transition: 0.3s; }
+        .chatbot:hover { transform: scale(1.1); }
+    </style>
+</head>
+<body>
+
+    <div class="bg-pattern"></div>
+    <div class="bg-shape shape-1"></div>
+    <div class="bg-shape shape-2"></div>
+    <div class="bg-shape shape-3"></div>
+
+    <!-- MODAL 1: Confirm Revoke -->
+    <div id="revoke-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 data-i18n="modal_title">Revoke Access</h3>
+            <p data-i18n="modal_desc">Are you sure you want to revoke access? This connection will be severed immediately.</p>
+            <div class="modal-actions">
+                <button class="btn btn-outline" style="flex:1" onclick="closeModal('revoke-modal')" data-i18n="modal_cancel">Cancel</button>
+                <button class="btn" style="flex:1; background: var(--danger); justify-content:center;" onclick="confirmRevoke()" data-i18n="modal_confirm">Revoke</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: 24-Hour Notice -->
+    <div id="notice-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 data-i18n="modal2_title">Revocation Initiated</h3>
+            <p data-i18n="modal2_desc">The access will be fully processed and deleted from the registry within 24 hours.</p>
+            <div class="modal-actions">
+                <button class="btn" style="width: 100%; justify-content:center;" onclick="finishRevoke()" data-i18n="modal2_ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-screen">
+        <div class="glass-panel login-card">
+            <h2>Sovereign Wallet</h2>
+            <div id="credentials-group">
+                <div class="input-group">
+                    <label data-i18n="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter username (Mila001)">
+                </div>
+                <div class="input-group">
+                    <label data-i18n="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter password (Mila001)">
+                </div>
+                <button class="btn" style="width:100%; justify-content:center" onclick="verifyCredentials()" data-i18n="proceed">Proceed to 2FA</button>
+            </div>
+            
+            <div id="otp-group">
+                <p style="margin-bottom: 20px; font-size: 14px; color: var(--text-muted);" data-i18n="otp_msg">Enter code from Authenticator App</p>
+                <div class="input-group">
+                    <label data-i18n="otp_label">6-Digit OTP</label>
+                    <input type="text" id="otp" placeholder="e.g., 556819">
+                </div>
+                <button class="btn" style="width:100%; justify-content:center" onclick="verifyOTP()" data-i18n="login_btn">Login to Wallet</button>
+            </div>
+            <div id="login-error" class="error-msg" data-i18n="error_msg">Incorrect details. Please try again.</div>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APP SCREEN -->
+    <div id="app-screen">
+        <!-- Sidebar -->
+        <aside class="glass-panel sidebar">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Sovereign
+            </div>
+            <div class="menu-section" data-i18n="nav_main">Main Menu</div>
+            <div class="menu-item active" onclick="switchTab('overview', this)" data-i18n="nav_overview">Overview</div>
+            <div class="menu-item" onclick="switchTab('vault', this)" data-i18n="nav_vault">My Vault</div>
+            <div class="menu-item" onclick="switchTab('connections', this)" data-i18n="nav_connections">Access List</div>
+            <div class="menu-item" onclick="switchTab('history', this)" data-i18n="nav_history">Activity History</div>
+            <div class="menu-section" data-i18n="nav_prefs">Preferences</div>
+            <div class="menu-item" onclick="switchTab('settings', this)" data-i18n="nav_settings">Settings</div>
+            <div class="menu-item" onclick="switchTab('security', this)" data-i18n="nav_security">Security & 2FA</div>
+            <div class="menu-item" onclick="switchTab('support', this)" data-i18n="nav_support">Help & Support</div>
+        </aside>
+
+        <!-- Content -->
+        <main class="main-wrapper">
+            <header class="glass-panel top-nav">
+                <div style="color: var(--text-muted); font-weight: 500;" id="date-display"></div>
+                <div class="profile">
+                    <span data-i18n="welcome">Welcome,</span> <span id="profile-name-text">Mila</span>
+                    <div class="profile-pic">M</div>
+                </div>
+            </header>
+
+            <div class="glass-panel content-area">
+                
+                <!-- OVERVIEW -->
+                <div id="page-overview" class="page active">
+                    <h2 class="page-title" data-i18n="title_overview">Overview</h2>
+                    <div class="grid-layout">
+                        <div class="card blue">
+                            <h3 style="font-weight:500; opacity:0.9;" data-i18n="status_title">Wallet Status</h3>
+                            <h1 style="margin-top: 15px; font-size: 32px;" data-i18n="status_ok">Verified</h1>
+                            <p style="margin-top: 10px; font-size: 14px; opacity: 0.8;" data-i18n="status_sub">Zero-Knowledge Proofs Active</p>
+                        </div>
+                        <div class="card">
+                            <h3 style="color: var(--text-muted); font-weight:500;" data-i18n="overview_conn">Active Connections</h3>
+                            <h1 style="margin-top: 15px; font-size: 32px;">10</h1>
+                            <p style="margin-top: 10px; font-size: 14px; color:var(--success);">+3 this week</p>
+                        </div>
+                        <div class="card">
+                            <h3 style="color: var(--text-muted); font-weight:500;" data-i18n="overview_docs">Stored Documents</h3>
+                            <h1 style="margin-top: 15px; font-size: 32px;">11</h1>
+                            <p style="margin-top: 10px; font-size: 14px; color:var(--text-muted);">Encrypted on HSM</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VAULT -->
+                <div id="page-vault" class="page">
+                    <h2 class="page-title" data-i18n="title_vault">My Vault</h2>
+                    <div class="vault-container">
+                        <div class="vault-list">
+                            <!-- 11 Documents -->
+                            <div class="vault-item selected" onclick="selectDoc('Driver\'s License', 'ID-88493', 'Valid until 2028', '🚗', this)">Driver's License <span>Bavaria Traffic Dept</span></div>
+                            <div class="vault-item" onclick="selectDoc('Digital Passport', 'P-99201', 'Verified by E.U. Gov', '🛂', this)">Digital Passport <span>Federal Republic of Germany</span></div>
+                            <div class="vault-item" onclick="selectDoc('Health Insurance', 'H-11029', 'Active', '🏥', this)">Health Insurance Card <span>AOK Bayern</span></div>
+                            <div class="vault-item" onclick="selectDoc('Tax Identification', 'TIN-44599', 'Linked to Finanzamt', '📊', this)">Tax ID (Steuer-ID) <span>Bundeszentralamt</span></div>
+                            <div class="vault-item" onclick="selectDoc('University Degree', 'FAU-2026', 'Verified Credentials', '🎓', this)">Master's Degree <span>FAU Erlangen-Nürnberg</span></div>
+                            <div class="vault-item" onclick="selectDoc('Residence Permit', 'RP-10023', 'Valid until 2029', '🏠', this)">Residence Permit <span>Ausländerbehörde</span></div>
+                            <div class="vault-item" onclick="selectDoc('Vehicle Registration', 'M-AB-1234', 'Active', '🚙', this)">Vehicle Registration <span>Zulassungsstelle</span></div>
+                            <div class="vault-item" onclick="selectDoc('Digital Birth Certificate', 'BC-1995', 'Permanent Record', '📜', this)">Birth Certificate <span>Standesamt</span></div>
+                            <div class="vault-item" onclick="selectDoc('Employee ID Badge', 'EMP-7741', 'Building Access Allowed', '🏢', this)">Corporate ID <span>Tech GmbH</span></div>
+                            <div class="vault-item" onclick="selectDoc('Gym Membership', 'GYM-FIT', 'Premium Access', '🏋️', this)">Fitness Club Pass <span>McFit Erlangen</span></div>
+                            <div class="vault-item" onclick="selectDoc('Voter Registration', 'VOTE-0091', 'Active', '🗳️', this)">Electoral Register <span>City Council</span></div>
+                        </div>
+                        <div class="vault-details" id="doc-preview">
+                            <div class="doc-header">
+                                <div class="doc-icon" id="doc-icon">🚗</div>
+                                <div>
+                                    <h2 id="doc-title" style="margin-bottom: 5px;">Driver's License</h2>
+                                    <p style="color: var(--text-muted); font-size: 14px;">W3C Verifiable Credential</p>
+                                </div>
+                            </div>
+                            <div style="flex:1;">
+                                <p style="margin: 15px 0;"><strong>Registry ID:</strong> <span id="doc-id" style="float:right;">ID-88493</span></p>
+                                <p style="margin: 15px 0;"><strong>Status:</strong> <span id="doc-status" style="float:right; color:var(--success); font-weight:bold;">Valid until 2028</span></p>
+                            </div>
+                            <div class="doc-actions">
+                                <button class="btn" style="flex:1; justify-content:center" data-i18n="btn_zkp">Generate ZKP Proof</button>
+                                <button class="btn btn-outline" style="flex:1; justify-content:center" data-i18n="btn_pdf">Download PDF (Protected)</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONNECTIONS / ACCESS LIST -->
+                <div id="page-connections" class="page">
+                    <h2 class="page-title" data-i18n="title_conn">Access List</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th data-i18n="th_service">Service Name</th>
+                                <th data-i18n="th_perms">Permissions Granted</th>
+                                <th data-i18n="th_level">Access Level</th>
+                                <th data-i18n="th_action">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 10 Access List Items -->
+                            <tr>
+                                <td style="font-weight:600;">E.U. e-Gov Portal</td>
+                                <td style="color:var(--text-muted)">Age Verification, Citizenship</td>
+                                <td><span class="status-active">Zero-Knowledge</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">Deutsche Bank Mobile</td>
+                                <td style="color:var(--text-muted)">Tax ID, Address Verification</td>
+                                <td><span class="status-intermediate">Intermediate</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">FAU Campus Portal</td>
+                                <td style="color:var(--text-muted)">Student ID, Enrollment Status</td>
+                                <td><span class="status-active">Zero-Knowledge</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">Lufthansa Check-in</td>
+                                <td style="color:var(--text-muted)">Passport Verification</td>
+                                <td><span class="status-active">Zero-Knowledge</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">Coinbase Exchange</td>
+                                <td style="color:var(--text-muted)">Full KYC (Passport, Address)</td>
+                                <td><span class="status-full">Full Disclosure</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">Sixt Car Rental</td>
+                                <td style="color:var(--text-muted)">Driver's License (Over 21 check)</td>
+                                <td><span class="status-active">Zero-Knowledge</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">AOK Health Portal</td>
+                                <td style="color:var(--text-muted)">Insurance ID</td>
+                                <td><span class="status-intermediate">Tokenized</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">Airbnb Identity</td>
+                                <td style="color:var(--text-muted)">ID Verification, Name</td>
+                                <td><span class="status-intermediate">Intermediate</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">Bavarian Tax Office</td>
+                                <td style="color:var(--text-muted)">Tax ID, Income Records</td>
+                                <td><span class="status-full">Full Disclosure</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:600;">Local E-Voting Portal</td>
+                                <td style="color:var(--text-muted)">Electoral Register Verification</td>
+                                <td><span class="status-active">Zero-Knowledge</span></td>
+                                <td><button class="btn btn-outline revoke-btn" style="color:var(--danger); padding:6px 12px;" onclick="openRevokeModal(this)" data-i18n="btn_revoke">Revoke</button></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- HISTORY -->
+                <div id="page-history" class="page">
+                    <h2 class="page-title" data-i18n="title_history">Activity History</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th data-i18n="th_date">Date & Time</th>
+                                <th data-i18n="th_service">Service Requested</th>
+                                <th data-i18n="th_doc">Document Used</th>
+                                <th data-i18n="th_status">Validation Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 10 History Items -->
+                            <tr><td>Today, 14:32</td><td style="font-weight:600;">Lufthansa Kiosk</td><td>Digital Passport</td><td><span class="status-active">Success</span></td></tr>
+                            <tr><td>Today, 09:15</td><td style="font-weight:600;">FAU Library</td><td>University Degree</td><td><span class="status-active">Success</span></td></tr>
+                            <tr><td>Yesterday, 19:40</td><td style="font-weight:600;">Local Supermarket</td><td>Age Proof (Over 18)</td><td><span class="status-active">Success</span></td></tr>
+                            <tr><td>Yesterday, 14:10</td><td style="font-weight:600;">Deutsche Bank</td><td>Tax ID</td><td><span class="status-active">Verified</span></td></tr>
+                            <tr><td>Jul 10, 11:20</td><td style="font-weight:600;">Sixt Car Rental</td><td>Driver's License</td><td><span class="status-active">Success</span></td></tr>
+                            <tr><td>Jul 09, 16:05</td><td style="font-weight:600;">Coinbase KYC</td><td>Passport & Address</td><td><span class="status-active">Verified</span></td></tr>
+                            <tr><td>Jul 08, 08:30</td><td style="font-weight:600;">Tech GmbH Office</td><td>Employee ID</td><td><span class="status-active">Granted</span></td></tr>
+                            <tr><td>Jul 05, 20:15</td><td style="font-weight:600;">McFit Gym</td><td>Gym Membership</td><td><span class="status-active">Granted</span></td></tr>
+                            <tr><td>Jul 02, 10:00</td><td style="font-weight:600;">Finanzamt Portal</td><td>Tax ID</td><td><span class="status-active">Verified</span></td></tr>
+                            <tr><td>Jun 30, 09:45</td><td style="font-weight:600;">Unknown IP Login</td><td>N/A</td><td><span class="status-revoked">Blocked</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- SETTINGS -->
+                <div id="page-settings" class="page">
+                    <h2 class="page-title" data-i18n="title_settings">Settings</h2>
+                    <div class="card" style="max-width: 600px; display:flex; flex-direction:column; gap:20px;">
+                        
+                        <div class="input-group" style="margin:0;">
+                            <label data-i18n="lbl_name">Display Name</label>
+                            <input type="text" id="setting-display-name" value="Mila">
+                        </div>
+                        
+                        <!-- Added Finnish -->
+                        <div class="input-group" style="margin:0;">
+                            <label data-i18n="lbl_lang">Language</label>
+                            <select id="lang-select">
+                                <option value="en">English</option>
+                                <option value="de">Deutsch</option>
+                                <option value="fi">Finnish</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group" style="margin:0; display:flex; justify-content:space-between; align-items:center;">
+                            <label style="margin:0;" data-i18n="lbl_notif">Push Notifications</label>
+                            <input type="checkbox" checked style="width:20px; height:20px;">
+                        </div>
+
+                        <div class="input-group" style="margin:0;">
+                            <label data-i18n="lbl_lock">Auto-Lock Timeout</label>
+                            <select>
+                                <option>5 Minutes</option>
+                                <option>15 Minutes</option>
+                                <option>Immediately</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group" style="margin:0; display:flex; justify-content:space-between; align-items:center;">
+                            <label style="margin:0;" data-i18n="lbl_bio">Enable Biometric Login (FaceID)</label>
+                            <input type="checkbox" checked style="width:20px; height:20px;">
+                        </div>
+
+                        <div class="input-group" style="margin-top:10px;">
+                            <button class="btn btn-outline" style="width:100%; justify-content:center;" data-i18n="btn_export">Export Wallet Data (.ZIP)</button>
+                        </div>
+
+                        <button class="btn" style="width: auto; align-self:flex-start;" onclick="saveSettings(this)" data-i18n="btn_save">Save Changes</button>
+                    </div>
+                </div>
+
+                <!-- SECURITY -->
+                <div id="page-security" class="page">
+                    <h2 class="page-title" data-i18n="title_security">Security & 2FA Settings</h2>
+                    <div class="card" style="max-width: 600px;">
+                        <h3 data-i18n="sec_sub">Two-Factor Authentication</h3>
+                        <p style="margin: 10px 0 20px 0; color: var(--text-muted);" data-i18n="sec_desc">Protect your digital assets with an extra layer of security.</p>
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #e2e8f0;">
+                            <span style="font-weight:600;">Authenticator App (Default)</span>
+                            <span class="status-active">Enabled</span>
+                        </div>
+                        <button class="btn" style="width: auto; margin-top: 25px;" data-i18n="btn_keys">Manage Hardware Keys</button>
+                    </div>
+                </div>
+
+                <!-- SUPPORT -->
+                <div id="page-support" class="page">
+                    <h2 class="page-title" data-i18n="title_support">Help & Support</h2>
+                    <div class="card" style="max-width:600px; line-height: 1.6;">
+                        <h3 style="margin-bottom: 15px;">Contact Support</h3>
+                        <p style="margin-bottom: 10px;"><strong>Email:</strong> <a href="#" style="color:var(--accent-blue); text-decoration:none;">support@sovereign-vault.de</a></p>
+                        <p style="margin-bottom: 20px;"><strong>Phone:</strong> +49 (0) 9131 85-0 (Erlangen Desk)</p>
+                        <div style="padding: 15px; background: #fff7ed; border-left: 4px solid orange; border-radius: 8px;">
+                            <strong style="color: #c2410c;">Emergency Protocol:</strong>
+                            <p style="font-size: 14px; color: #9a3412; margin-top:5px;" data-i18n="sup_desc">If you have lost your device, revoke your credentials using your master recovery phrase immediately via the emergency portal.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="chatbot" title="Chat with Support">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        document.getElementById('date-display').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        function verifyCredentials() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            const errorMsg = document.getElementById('login-error');
+            
+            // Updated Credentials
+            if (user === 'Mila001' && pass === 'Mila001') {
+                document.getElementById('credentials-group').style.display = 'none';
+                document.getElementById('otp-group').style.display = 'block';
+                errorMsg.style.display = 'none';
+            } else {
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        function verifyOTP() {
+            const otp = document.getElementById('otp').value;
+            const errorMsg = document.getElementById('login-error');
+
+            if (otp === '556819') {
+                document.getElementById('login-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('login-screen').style.display = 'none';
+                    document.getElementById('app-screen').style.display = 'flex';
+                }, 500);
+            } else {
+                errorMsg.textContent = translations[currentLang].error_otp || 'Incorrect OTP. Try again.';
+                errorMsg.style.display = 'block';
+            }
+        }
+
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById('page-' + tabId).classList.add('active');
+            document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        function selectDoc(title, id, status, icon, element) {
+            document.getElementById('doc-title').textContent = title;
+            document.getElementById('doc-id').textContent = id;
+            document.getElementById('doc-status').textContent = status;
+            document.getElementById('doc-icon').textContent = icon;
+            document.querySelectorAll('.vault-item').forEach(item => item.classList.remove('selected'));
+            element.classList.add('selected');
+        }
+
+        function saveSettings(btnElement) {
+            const newName = document.getElementById('setting-display-name').value;
+            document.getElementById('profile-name-text').textContent = newName;
+            
+            currentLang = document.getElementById('lang-select').value;
+            applyLanguage();
+            
+            const originalText = btnElement.textContent;
+            btnElement.textContent = currentLang === 'de' ? "Gespeichert!" : (currentLang === 'fi' ? "Tallennettu!" : "Saved!");
+            btnElement.style.background = "var(--success)";
+            
+            setTimeout(() => {
+                btnElement.textContent = translations[currentLang].btn_save; 
+                btnElement.style.background = "var(--accent-blue)";
+            }, 2000);
+        }
+
+        // --- NEW MODAL 2-STEP LOGIC ---
+        let rowBtnToRevoke = null;
+
+        function openRevokeModal(btn) {
+            rowBtnToRevoke = btn;
+            const modal = document.getElementById('revoke-modal');
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('show'), 10);
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('show');
+            setTimeout(() => {
+                modal.style.display = 'none';
+                if (modalId === 'revoke-modal') rowBtnToRevoke = null;
+            }, 300);
+        }
+
+        function confirmRevoke() {
+            const modal1 = document.getElementById('revoke-modal');
+            modal1.classList.remove('show');
+            setTimeout(() => modal1.style.display = 'none', 300);
+
+            const modal2 = document.getElementById('notice-modal');
+            modal2.style.display = 'flex';
+            setTimeout(() => modal2.classList.add('show'), 10);
+        }
+
+        function finishRevoke() {
+            closeModal('notice-modal');
+
+            if (rowBtnToRevoke) {
+                rowBtnToRevoke.textContent = translations[currentLang].btn_in_progress;
+                rowBtnToRevoke.style.color = "var(--warning)";
+                rowBtnToRevoke.style.borderColor = "var(--warning)";
+                rowBtnToRevoke.disabled = true; 
+                rowBtnToRevoke.removeAttribute('data-i18n'); 
+                
+                const tr = rowBtnToRevoke.closest('tr');
+                const badge = tr.querySelector('td:nth-child(3) span');
+                badge.className = 'status-pending';
+                badge.textContent = translations[currentLang].btn_in_progress;
+            }
+        }
+
+        // --- 3 LANGUAGE DICTIONARY ---
+        const translations = {
+            en: {
+                username: "Username", password: "Password", proceed: "Proceed to 2FA",
+                otp_msg: "Enter code from Authenticator App", otp_label: "6-Digit OTP",
+                login_btn: "Login to Wallet", error_msg: "Incorrect details. Please try again.",
+                error_otp: "Incorrect OTP. Try again.", welcome: "Welcome,",
+                nav_main: "Main Menu", nav_overview: "Overview", nav_vault: "My Vault",
+                nav_connections: "Access List", nav_history: "Activity History",
+                nav_prefs: "Preferences", nav_settings: "Settings", nav_security: "Security & 2FA",
+                nav_support: "Help & Support", title_overview: "Overview",
+                status_title: "Wallet Status", status_ok: "Verified", status_sub: "Zero-Knowledge Proofs Active",
+                overview_conn: "Active Connections", overview_docs: "Stored Documents",
+                title_vault: "My Vault", btn_zkp: "Generate ZKP Proof", btn_pdf: "Download PDF (Protected)",
+                title_conn: "Access List", th_service: "Service Name", th_perms: "Permissions Granted",
+                th_level: "Access Level", th_action: "Action", btn_revoke: "Revoke", btn_in_progress: "In Progress",
+                title_history: "Activity History", th_date: "Date & Time", th_doc: "Document Used",
+                th_status: "Validation Status", title_settings: "Settings", lbl_name: "Display Name",
+                lbl_lang: "Language", lbl_notif: "Push Notifications", lbl_lock: "Auto-Lock Timeout", 
+                lbl_bio: "Enable Biometric Login (FaceID)", btn_export: "Export Wallet Data (.ZIP)", 
+                btn_save: "Save Changes", title_security: "Security & 2FA Settings",
+                sec_sub: "Two-Factor Authentication", sec_desc: "Protect your digital assets with an extra layer of security.",
+                btn_keys: "Manage Hardware Keys", title_support: "Help & Support",
+                sup_desc: "If you have lost your device, revoke your credentials using your master recovery phrase immediately via the emergency portal.",
+                modal_title: "Revoke Access", modal_desc: "Are you sure you want to revoke access? This connection will be severed immediately.",
+                modal_cancel: "Cancel", modal_confirm: "Revoke",
+                modal2_title: "Revocation Initiated", modal2_desc: "The access will be fully processed and deleted from the registry within 24 hours.",
+                modal2_ok: "OK"
+            },
+            de: {
+                username: "Benutzername", password: "Passwort", proceed: "Weiter zur 2FA",
+                otp_msg: "Code aus der Authenticator-App eingeben", otp_label: "6-stelliger OTP",
+                login_btn: "Am Wallet anmelden", error_msg: "Falsche Daten. Bitte versuchen Sie es erneut.",
+                error_otp: "Falscher OTP. Bitte versuchen Sie es erneut.", welcome: "Willkommen,",
+                nav_main: "Hauptmenü", nav_overview: "Übersicht", nav_vault: "Mein Tresor",
+                nav_connections: "Zugriffsliste", nav_history: "Aktivitätenverlauf",
+                nav_prefs: "Präferenzen", nav_settings: "Einstellungen", nav_security: "Sicherheit & 2FA",
+                nav_support: "Hilfe & Support", title_overview: "Übersicht",
+                status_title: "Wallet Status", status_ok: "Verifiziert", status_sub: "Zero-Knowledge-Beweise Aktiv",
+                overview_conn: "Aktive Verbindungen", overview_docs: "Gespeicherte Dokumente",
+                title_vault: "Mein Tresor", btn_zkp: "ZKP-Beweis Erstellen", btn_pdf: "PDF Herunterladen (Geschützt)",
+                title_conn: "Zugriffsliste", th_service: "Dienstname", th_perms: "Gewährte Berechtigungen",
+                th_level: "Zugriffsebene", th_action: "Aktion", btn_revoke: "Widerrufen", btn_in_progress: "In Bearbeitung",
+                title_history: "Aktivitätenverlauf", th_date: "Datum & Uhrzeit", th_doc: "Verwendetes Dokument",
+                th_status: "Validierungsstatus", title_settings: "Einstellungen", lbl_name: "Anzeigename",
+                lbl_lang: "Sprache", lbl_notif: "Push-Benachrichtigungen", lbl_lock: "Auto-Sperre Timeout", 
+                lbl_bio: "Biometrisches Login (FaceID)", btn_export: "Wallet-Daten Exportieren (.ZIP)", 
+                btn_save: "Änderungen Speichern", title_security: "Sicherheit & 2FA",
+                sec_sub: "Zwei-Faktor-Authentifizierung", sec_desc: "Schützen Sie Ihre digitalen Werte mit einer zusätzlichen Sicherheitsebene.",
+                btn_keys: "Hardware-Schlüssel Verwalten", title_support: "Hilfe & Support",
+                sup_desc: "Wenn Sie Ihr Gerät verloren haben, widerrufen Sie Ihre Anmeldeinformationen sofort über das Notfallportal.",
+                modal_title: "Zugriff widerrufen", modal_desc: "Sind Sie sicher? Diese Verbindung wird sofort getrennt.",
+                modal_cancel: "Abbrechen", modal_confirm: "Widerrufen",
+                modal2_title: "Widerruf eingeleitet", modal2_desc: "Der Zugriff wird innerhalb von 24 Stunden vollständig bearbeitet und aus der Registrierung gelöscht.",
+                modal2_ok: "Verstanden"
+            },
+            fi: {
+                username: "Käyttäjätunnus", password: "Salasana", proceed: "Jatka 2FA:han",
+                otp_msg: "Syötä koodi Authenticator-sovelluksesta", otp_label: "6-numeroinen OTP",
+                login_btn: "Kirjaudu Lompakkoon", error_msg: "Virheelliset tiedot. Yritä uudelleen.",
+                error_otp: "Virheellinen OTP. Yritä uudelleen.", welcome: "Tervetuloa,",
+                nav_main: "Päävalikko", nav_overview: "Yleiskatsaus", nav_vault: "Oma Holvi",
+                nav_connections: "Pääsylista", nav_history: "Toimintahistoria",
+                nav_prefs: "Asetukset", nav_settings: "Asetukset", nav_security: "Turvallisuus & 2FA",
+                nav_support: "Apua & Tuki", title_overview: "Yleiskatsaus",
+                status_title: "Lompakon Tila", status_ok: "Vahvistettu", status_sub: "Nollatiedon todistukset aktiivisina",
+                overview_conn: "Aktiiviset Yhteydet", overview_docs: "Tallennetut Asiakirjat",
+                title_vault: "Oma Holvi", btn_zkp: "Luo ZKP-todistus", btn_pdf: "Lataa PDF (Suojattu)",
+                title_conn: "Pääsylista", th_service: "Palvelun Nimi", th_perms: "Myönnetyt Luvat",
+                th_level: "Pääsytaso", th_action: "Toiminto", btn_revoke: "Peruuta", btn_in_progress: "Käsittelyssä",
+                title_history: "Toimintahistoria", th_date: "Päivämäärä & Aika", th_doc: "Käytetty Asiakirja",
+                th_status: "Vahvistuksen Tila", title_settings: "Asetukset", lbl_name: "Näyttönimi",
+                lbl_lang: "Kieli", lbl_notif: "Push-ilmoitukset", lbl_lock: "Automaattinen Lukitus", 
+                lbl_bio: "Ota käyttöön biometrinen kirjautuminen", btn_export: "Vie lompakon tiedot (.ZIP)", 
+                btn_save: "Tallenna Muutokset", title_security: "Turvallisuus & 2FA",
+                sec_sub: "Kaksivaiheinen Tunnistautuminen", sec_desc: "Suojaa digitaalinen omaisuutesi ylimääräisellä turvakerroksella.",
+                btn_keys: "Hallitse Laitteistoavaimia", title_support: "Apua & Tuki",
+                sup_desc: "Jos olet kadottanut laitteesi, peruuta käyttöoikeutesi välittömästi hätäportaalin kautta.",
+                modal_title: "Peruuta Pääsy", modal_desc: "Oletko varma, että haluat peruuttaa pääsyn? Tämä yhteys katkaistaan välittömästi.",
+                modal_cancel: "Peruuta", modal_confirm: "Peruuta Pääsy",
+                modal2_title: "Peruutus Aloitettu", modal2_desc: "Pääsy peruutetaan täysin ja poistetaan rekisteristä 24 tunnin kuluessa.",
+                modal2_ok: "Selvä"
+            }
+        };
+
+        let currentLang = 'en';
+
+        function applyLanguage() {
+            const elements = document.querySelectorAll('[data-i18n]');
+            elements.forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[currentLang][key]) {
+                    el.textContent = translations[currentLang][key];
+                }
+            });
+            // Update placeholders manually for Mila001
+            if(currentLang === 'de') {
+                document.getElementById('username').placeholder = "Benutzername eingeben (Mila001)";
+                document.getElementById('password').placeholder = "Passwort eingeben (Mila001)";
+            } else if (currentLang === 'fi') {
+                document.getElementById('username').placeholder = "Syötä käyttäjätunnus (Mila001)";
+                document.getElementById('password').placeholder = "Syötä salasana (Mila001)";
+            } else {
+                document.getElementById('username').placeholder = "Enter username (Mila001)";
+                document.getElementById('password').placeholder = "Enter password (Mila001)";
+            }
+        }
+    </script>
+</body>
+</html>
