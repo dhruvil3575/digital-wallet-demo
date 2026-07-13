@@ -220,7 +220,6 @@
     <div class="bg-shape shape-2"></div>
     <div class="bg-shape shape-3"></div>
 
-    <!-- MODAL 1: Confirm Revoke -->
     <div id="revoke-modal" class="modal-overlay">
         <div class="modal-content">
             <h3 data-i18n="modal_title">Revoke Access</h3>
@@ -232,7 +231,6 @@
         </div>
     </div>
 
-    <!-- MODAL 2: 24-Hour Notice -->
     <div id="notice-modal" class="modal-overlay">
         <div class="modal-content">
             <h3 data-i18n="modal2_title">Revocation Initiated</h3>
@@ -243,18 +241,17 @@
         </div>
     </div>
 
-    <!-- 1. LOGIN SCREEN -->
     <div id="login-screen">
         <div class="glass-panel login-card">
             <h2>Sovereign Wallet</h2>
             <div id="credentials-group">
                 <div class="input-group">
                     <label data-i18n="username">Username</label>
-                    <input type="text" id="username" placeholder="Enter username (Mila001)">
+                    <input type="text" id="username" placeholder="Enter username (Max033)">
                 </div>
                 <div class="input-group">
                     <label data-i18n="password">Password</label>
-                    <input type="password" id="password" placeholder="Enter password (Mila001)">
+                    <input type="password" id="password" placeholder="Enter password (Max033)">
                 </div>
                 <button class="btn" style="width:100%; justify-content:center" onclick="verifyCredentials()" data-i18n="proceed">Proceed to 2FA</button>
             </div>
@@ -271,9 +268,7 @@
         </div>
     </div>
 
-    <!-- 2. MAIN APP SCREEN -->
     <div id="app-screen">
-        <!-- Sidebar -->
         <aside class="glass-panel sidebar">
             <div class="logo">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -290,19 +285,22 @@
             <div class="menu-item" onclick="switchTab('support', this)" data-i18n="nav_support">Help & Support</div>
         </aside>
 
-        <!-- Content -->
         <main class="main-wrapper">
             <header class="glass-panel top-nav">
                 <div style="color: var(--text-muted); font-weight: 500;" id="date-display"></div>
                 <div class="profile">
-                    <span data-i18n="welcome">Welcome,</span> <span id="profile-name-text">Mila</span>
-                    <div class="profile-pic">M</div>
+                    <span data-i18n="welcome">Welcome,</span> <span id="profile-name-text">Max</span>
+                    <div class="profile-pic">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </div>
                 </div>
             </header>
 
             <div class="glass-panel content-area">
                 
-                <!-- OVERVIEW -->
                 <div id="page-overview" class="page active">
                     <h2 class="page-title" data-i18n="title_overview">Overview</h2>
                     <div class="grid-layout">
@@ -324,12 +322,10 @@
                     </div>
                 </div>
 
-                <!-- VAULT -->
                 <div id="page-vault" class="page">
                     <h2 class="page-title" data-i18n="title_vault">My Vault</h2>
                     <div class="vault-container">
                         <div class="vault-list">
-                            <!-- 11 Documents -->
                             <div class="vault-item selected" onclick="selectDoc('Driver\'s License', 'ID-88493', 'Valid until 2028', '🚗', this)">Driver's License <span>Bavaria Traffic Dept</span></div>
                             <div class="vault-item" onclick="selectDoc('Digital Passport', 'P-99201', 'Verified by E.U. Gov', '🛂', this)">Digital Passport <span>Federal Republic of Germany</span></div>
                             <div class="vault-item" onclick="selectDoc('Health Insurance', 'H-11029', 'Active', '🏥', this)">Health Insurance Card <span>AOK Bayern</span></div>
@@ -362,7 +358,6 @@
                     </div>
                 </div>
 
-                <!-- CONNECTIONS / ACCESS LIST -->
                 <div id="page-connections" class="page">
                     <h2 class="page-title" data-i18n="title_conn">Access List</h2>
                     <table>
@@ -375,7 +370,6 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <!-- 10 Access List Items -->
                             <tr>
                                 <td style="font-weight:600;">E.U. e-Gov Portal</td>
                                 <td style="color:var(--text-muted)">Age Verification, Citizenship</td>
@@ -440,7 +434,6 @@
                     </table>
                 </div>
 
-                <!-- HISTORY -->
                 <div id="page-history" class="page">
                     <h2 class="page-title" data-i18n="title_history">Activity History</h2>
                     <table>
@@ -453,7 +446,6 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <!-- 10 History Items -->
                             <tr><td>Today, 14:32</td><td style="font-weight:600;">Lufthansa Kiosk</td><td>Digital Passport</td><td><span class="status-active">Success</span></td></tr>
                             <tr><td>Today, 09:15</td><td style="font-weight:600;">FAU Library</td><td>University Degree</td><td><span class="status-active">Success</span></td></tr>
                             <tr><td>Yesterday, 19:40</td><td style="font-weight:600;">Local Supermarket</td><td>Age Proof (Over 18)</td><td><span class="status-active">Success</span></td></tr>
@@ -468,17 +460,15 @@
                     </table>
                 </div>
 
-                <!-- SETTINGS -->
                 <div id="page-settings" class="page">
                     <h2 class="page-title" data-i18n="title_settings">Settings</h2>
                     <div class="card" style="max-width: 600px; display:flex; flex-direction:column; gap:20px;">
                         
                         <div class="input-group" style="margin:0;">
                             <label data-i18n="lbl_name">Display Name</label>
-                            <input type="text" id="setting-display-name" value="Mila">
+                            <input type="text" id="setting-display-name" value="Max">
                         </div>
                         
-                        <!-- Added Finnish -->
                         <div class="input-group" style="margin:0;">
                             <label data-i18n="lbl_lang">Language</label>
                             <select id="lang-select">
@@ -515,7 +505,6 @@
                     </div>
                 </div>
 
-                <!-- SECURITY -->
                 <div id="page-security" class="page">
                     <h2 class="page-title" data-i18n="title_security">Security & 2FA Settings</h2>
                     <div class="card" style="max-width: 600px;">
@@ -529,7 +518,6 @@
                     </div>
                 </div>
 
-                <!-- SUPPORT -->
                 <div id="page-support" class="page">
                     <h2 class="page-title" data-i18n="title_support">Help & Support</h2>
                     <div class="card" style="max-width:600px; line-height: 1.6;">
@@ -550,7 +538,6 @@
         </main>
     </div>
 
-    <!-- JAVASCRIPT LOGIC -->
     <script>
         document.getElementById('date-display').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
@@ -559,8 +546,8 @@
             const pass = document.getElementById('password').value;
             const errorMsg = document.getElementById('login-error');
             
-            // Updated Credentials
-            if (user === 'Mila001' && pass === 'Mila001') {
+            // Updated Credentials to Max033
+            if (user === 'Max033' && pass === 'Max033') {
                 document.getElementById('credentials-group').style.display = 'none';
                 document.getElementById('otp-group').style.display = 'block';
                 errorMsg.style.display = 'none';
@@ -618,7 +605,7 @@
             }, 2000);
         }
 
-        // --- NEW MODAL 2-STEP LOGIC ---
+        // --- MODAL 2-STEP LOGIC ---
         let rowBtnToRevoke = null;
 
         function openRevokeModal(btn) {
@@ -759,16 +746,16 @@
                     el.textContent = translations[currentLang][key];
                 }
             });
-            // Update placeholders manually for Mila001
+            // Update placeholders manually for Max033
             if(currentLang === 'de') {
-                document.getElementById('username').placeholder = "Benutzername eingeben (Mila001)";
-                document.getElementById('password').placeholder = "Passwort eingeben (Mila001)";
+                document.getElementById('username').placeholder = "Benutzername eingeben (Max033)";
+                document.getElementById('password').placeholder = "Passwort eingeben (Max033)";
             } else if (currentLang === 'fi') {
-                document.getElementById('username').placeholder = "Syötä käyttäjätunnus (Mila001)";
-                document.getElementById('password').placeholder = "Syötä salasana (Mila001)";
+                document.getElementById('username').placeholder = "Syötä käyttäjätunnus (Max033)";
+                document.getElementById('password').placeholder = "Syötä salasana (Max033)";
             } else {
-                document.getElementById('username').placeholder = "Enter username (Mila001)";
-                document.getElementById('password').placeholder = "Enter password (Mila001)";
+                document.getElementById('username').placeholder = "Enter username (Max033)";
+                document.getElementById('password').placeholder = "Enter password (Max033)";
             }
         }
     </script>
